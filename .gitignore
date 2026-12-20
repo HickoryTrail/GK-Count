@@ -1,0 +1,16 @@
+# Local build output
+**/bin/
+**/obj/
+**/artifacts/
+**/AppPackages/
+**/BundleArtifacts/
+/dist/
+
+# Signing material
+*.pfx
+*.p12
+
+# IDE state
+.vs/
+*.user
+*.suo

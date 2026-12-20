@@ -1,0 +1,62 @@
+<Page
+    x:Class="GKCount.WidgetSettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Padding="24,28,24,24" Spacing="16" MaxWidth="620" HorizontalAlignment="Stretch">
+            <TextBlock Text="控件设置" Style="{StaticResource TitleTextBlockStyle}" />
+            <ComboBox x:Name="Slot" Header="编辑控件" MinWidth="160" SelectionChanged="ChangeSlot"
+                AutomationProperties.AutomationId="WidgetSlot">
+                <ComboBoxItem Content="合并式数字" />
+                <ComboBoxItem Content="分离式 · 百位" />
+                <ComboBoxItem Content="分离式 · 十位" />
+                <ComboBoxItem Content="分离式 · 个位" />
+            </ComboBox>
+            <Border Style="{StaticResource SettingsCardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <TextBox x:Name="Family" Header="字体家族" AutomationProperties.AutomationId="FontFamily" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="选择字体文件…" Click="ChooseFont" AutomationProperties.AutomationId="ChooseFont" />
+                        <Button x:Name="ClearFile" Content="清除文件" Click="ClearFontFile" />
+                    </StackPanel>
+                    <TextBlock x:Name="FontFileLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <NumberBox x:Name="Size" Header="字号" Minimum="8" Maximum="512"
+                            SpinButtonPlacementMode="Inline" AutomationProperties.AutomationId="FontSize" />
+                        <NumberBox x:Name="Weight" Grid.Column="1" Header="字重" Minimum="100" Maximum="999"
+                            SmallChange="100" SpinButtonPlacementMode="Inline" AutomationProperties.AutomationId="FontWeight" />
+                    </Grid>
+                    <NumberBox x:Name="Spacing" Header="字间距" Minimum="-64" Maximum="256" SmallChange="1"
+                        SpinButtonPlacementMode="Inline" AutomationProperties.AutomationId="CharacterSpacing" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource SettingsCardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <Button x:Name="ColorButton" AutomationProperties.Name="文字颜色与不透明度">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Border x:Name="Swatch" Width="18" Height="18" CornerRadius="3"
+                                BorderThickness="1" BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+                            <TextBlock x:Name="ColorLabel" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <Flyout Placement="Top">
+                                <ColorPicker x:Name="Rgba" IsAlphaEnabled="True" IsAlphaSliderVisible="True"
+                                    IsAlphaTextInputVisible="True" IsHexInputVisible="True"
+                                    IsMoreButtonVisible="False" ColorChanged="UpdateSwatch" />
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <CheckBox x:Name="LeadingZero" Content="显示高位零" AutomationProperties.AutomationId="LeadingZero" />
+                </StackPanel>
+            </Border>
+            <Button Content="应用" Style="{StaticResource AccentButtonStyle}" Click="Apply"
+                AutomationProperties.AutomationId="ApplyWidgets" />
+            <InfoBar x:Name="Status" IsClosable="False" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

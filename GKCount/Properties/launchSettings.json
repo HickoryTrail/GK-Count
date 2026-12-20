@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "GKCount (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "GKCount (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

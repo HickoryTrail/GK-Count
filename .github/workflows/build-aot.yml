@@ -1,0 +1,78 @@
+name: Build x64 Native AOT package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package x64 Native AOT
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64]
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Install .NET 11 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Install WinApp CLI
+        uses: microsoft/setup-WinAppCli@v0.3
+
+      - name: Build and package Native AOT MSIX
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $arch = '${{ matrix.arch }}'
+          $pfxPath = Join-Path $env:RUNNER_TEMP "GKCount-$arch.pfx"
+          $cerPath = Join-Path $env:RUNNER_TEMP "GKCount-$arch.cer"
+          $msixPath = Join-Path $env:RUNNER_TEMP "GKCount-$arch.msix"
+
+          winapp cert generate `
+            --manifest .\GKCount\Package.appxmanifest `
+            --output $pfxPath `
+            --export-cer
+          if ($LASTEXITCODE -ne 0) { throw 'Certificate generation failed.' }
+
+          winapp pack .\GKCount\GKCount.csproj `
+            --configuration Release `
+            --arch $arch `
+            --self-contained `
+            --property PublishAot=true `
+            --cert $pfxPath `
+            --output $msixPath
+          if ($LASTEXITCODE -ne 0) { throw "Native AOT packaging failed for $arch." }
+
+          foreach ($path in @($msixPath, $cerPath)) {
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Expected package file was not created: $path"
+            }
+          }
+
+          $bundleDir = Join-Path $env:RUNNER_TEMP "GKCount-release-$arch"
+          New-Item -ItemType Directory -Path $bundleDir -Force | Out-Null
+          Copy-Item -LiteralPath $msixPath -Destination $bundleDir
+          Copy-Item -LiteralPath $cerPath -Destination $bundleDir
+          Copy-Item -LiteralPath .\安装说明.md -Destination $bundleDir
+          $zipPath = Join-Path $env:RUNNER_TEMP "GKCount-AOT-$arch.zip"
+          Compress-Archive -Path (Join-Path $bundleDir '*') -DestinationPath $zipPath
+
+      - name: Upload installable package and companion files
+        uses: actions/upload-artifact@v4
+        with:
+          name: GKCount-NativeAOT-${{ matrix.arch }}
+          path: ${{ runner.temp }}/GKCount-AOT-${{ matrix.arch }}.zip
+          if-no-files-found: error
+          retention-days: 90
