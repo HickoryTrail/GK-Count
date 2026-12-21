@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using System.Runtime.InteropServices;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.Windows.Windows;
 using Windows.Graphics;
@@ -62,9 +63,9 @@ internal sealed partial class TrayMenuWindow : Window
         if (y < work.top)
             y = point.y + gap;
         y = Math.Clamp(y, work.top, Math.Max(work.top, work.bottom - height));
+        HideSystemBorder(hwnd);
         var corners = DWM_WINDOW_CORNER_PREFERENCE.DWMWCP_ROUNDSMALL;
         DwmSetWindowAttribute(hwnd, (uint)DWMWINDOWATTRIBUTE.DWMWA_WINDOW_CORNER_PREFERENCE, &corners, sizeof(int));
-        HideSystemBorder(hwnd);
         AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
         Activate();
         SetForegroundWindow(hwnd);
@@ -85,8 +86,25 @@ internal sealed partial class TrayMenuWindow : Window
 
     private static unsafe void HideSystemBorder(HWND hwnd)
     {
+        SetWindowSubclass(hwnd, &MenuFrameProc, 0, 0);
         uint borderColor = DWMWA_COLOR_NONE;
         DwmSetWindowAttribute(hwnd, (uint)DWMWINDOWATTRIBUTE.DWMWA_BORDER_COLOR, &borderColor, sizeof(uint));
+        SetWindowPos(hwnd, default, 0, 0, 0, 0,
+            SWP.SWP_FRAMECHANGED | SWP.SWP_NOMOVE | SWP.SWP_NOSIZE | SWP.SWP_NOZORDER | SWP.SWP_NOACTIVATE);
+    }
+
+    [UnmanagedCallersOnly]
+    private static unsafe LRESULT MenuFrameProc(HWND hwnd, uint message, WPARAM wParam, LPARAM lParam,
+        nuint subclassId, nuint referenceData)
+    {
+        // Use the entire window as the client area even when WinUI retains a dialog frame.
+        if (message == WM.WM_NCCALCSIZE)
+            return default;
+
+        if (message == WM.WM_NCDESTROY)
+            RemoveWindowSubclass(hwnd, &MenuFrameProc, subclassId);
+
+        return DefSubclassProc(hwnd, message, wParam, lParam);
     }
 
     private void MenuKeyDown(object sender, KeyRoutedEventArgs args)
