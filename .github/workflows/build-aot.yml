@@ -46,11 +46,13 @@ jobs:
             --export-cer
           if ($LASTEXITCODE -ne 0) { throw 'Certificate generation failed.' }
 
+          # The AOT publish output already supplies GKCount.pdb to MSIX packaging.
           winapp pack .\GKCount\GKCount.csproj `
             --configuration Release `
             --arch $arch `
             --self-contained `
             --property PublishAot=true `
+            --property IncludeDebugSymbolsProjectOutputGroup=false `
             --cert $pfxPath `
             --output $msixPath
           if ($LASTEXITCODE -ne 0) { throw "Native AOT packaging failed for $arch." }
